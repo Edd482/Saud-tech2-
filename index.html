@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0fbe7c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SaudeTech" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>SaudeTech PALOP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root{--verde:#0fbe7c;--verde-esc:#0a9460;--fundo:#f4f7f5;--branco:#ffffff;--texto:#0f1f17;--sub:#5a7a68;--borda:#d5e5dc;--erro:#e53e3e;--radius:14px;--sombra:0 2px 12px rgba(15,190,124,0.10);}
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--fundo);color:var(--texto);min-height:100vh;max-width:480px;margin:0 auto;}
+    .vista{display:none;flex-direction:column;min-height:100vh;}
+    .vista.activa{display:flex;}
+    .header{background:var(--verde);padding:18px 18px 14px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(10,148,96,0.18);}
+    .header-top{display:flex;align-items:center;gap:10px;}
+    .btn-back{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.2);border:none;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .header-titulo{font-size:18px;font-weight:800;color:#fff;flex:1;}
+    .header-sub{font-size:12px;color:rgba(255,255,255,0.75);font-weight:500;}
+    .status-pill{font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,0.22);color:#fff;}
+    .status-pill.offline{background:rgba(245,158,11,0.85);}
+    .search-wrap{margin-top:12px;position:relative;}
+    .search-wrap input{width:100%;padding:12px 16px 12px 40px;border-radius:10px;border:none;background:rgba(255,255,255,0.22);color:#fff;font-size:15px;font-family:inherit;outline:none;}
+    .search-wrap input::placeholder{color:rgba(255,255,255,0.6);}
+    .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;pointer-events:none;}
+    .main{padding:18px 16px 100px;flex:1;}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+    .stat-card{background:var(--branco);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--sombra);}
+    .stat-num{font-size:26px;font-weight:800;color:var(--verde);line-height:1;}
+    .stat-label{font-size:12px;color:var(--sub);margin-top:4px;font-weight:500;}
+    .sec{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:1px;margin:18px 0 10px;}
+    .pac-card{background:var(--branco);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;box-shadow:var(--sombra);cursor:pointer;display:flex;align-items:center;gap:12px;border:1.5px solid transparent;animation:slideIn 0.22s ease;}
+    .pac-card:active{transform:scale(0.98);}
+    @keyframes slideIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+    .avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0;}
+    .av-m{background:linear-gradient(135deg,#3b82f6,#1d4ed8);}
+    .av-f{background:linear-gradient(135deg,#ec4899,#be185d);}
+    .av-o{background:linear-gradient(135deg,#8b5cf6,#5b21b6);}
+    .pac-info{flex:1;min-width:0;}
+    .pac-nome{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .pac-meta{font-size:12px;color:var(--sub);margin-top:2px;}
+    .pac-badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--fundo);color:var(--verde-esc);white-space:nowrap;flex-shrink:0;}
+    .empty{text-align:center;padding:40px 20px;color:var(--sub);font-size:14px;line-height:1.7;}
+    .empty .icon{font-size:40px;margin-bottom:10px;}
+    .fab{position:fixed;bottom:26px;right:18px;width:58px;height:58px;border-radius:50%;background:var(--verde);color:#fff;font-size:28px;border:none;cursor:pointer;box-shadow:0 6px 20px rgba(10,148,96,0.4);display:flex;align-items:center;justify-content:center;z-index:200;transition:transform 0.15s;}
+    .fab:active{transform:scale(0.93);}
+    .overlay{display:none;position:fixed;inset:0;z-index:300;background:rgba(15,31,23,0.55);backdrop-filter:blur(2px);align-items:flex-end;justify-content:center;}
+    .overlay.open{display:flex;}
+    .sheet{background:var(--branco);border-radius:22px 22px 0 0;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;padding-bottom:32px;animation:slideUp 0.28s cubic-bezier(0.32,0.72,0,1);}
+    @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+    .sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--borda);margin:12px auto 0;}
+    .sheet-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 8px;}
+    .sheet-titulo{font-size:18px;font-weight:800;}
+    .btn-x{width:32px;height:32px;border-radius:50%;background:var(--fundo);border:none;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--sub);}
+    .form-body{padding:4px 20px 0;}
+    .field{margin-bottom:15px;}
+    .field label{display:block;font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:6px;}
+    .field input,.field select,.field textarea{width:100%;padding:13px 15px;border:1.5px solid var(--borda);border-radius:10px;font-size:16px;font-family:inherit;color:var(--texto);background:var(--branco);outline:none;transition:border-color 0.15s;}
+    .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--verde);}
+    .field textarea{resize:none;min-height:80px;line-height:1.5;}
+    .field input.err{border-color:var(--erro);}
+    .msg-err{font-size:12px;color:var(--erro);margin-top:4px;}
+    .gen-group{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+    .gen-btn{padding:12px 0;border-radius:10px;border:1.5px solid var(--borda);background:var(--branco);font-size:13px;font-weight:600;cursor:pointer;text-align:center;color:var(--sub);transition:all 0.15s;}
+    .gen-btn.on{background:var(--verde);border-color:var(--verde);color:#fff;}
+    .btn-prim{width:100%;padding:15px;background:var(--verde);color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;margin-top:8px;transition:background 0.15s;}
+    .btn-prim:active{background:var(--verde-esc);}
+    .ficha-topo{background:var(--verde);padding:20px 18px 22px;display:flex;align-items:center;gap:14px;}
+    .ficha-av{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff;background:rgba(255,255,255,0.25);flex-shrink:0;}
+    .ficha-info{flex:1;}
+    .ficha-nome{font-size:19px;font-weight:800;color:#fff;}
+    .ficha-num{font-size:12px;color:rgba(255,255,255,0.75);margin-top:2px;}
+    .btn-edit-topo{background:rgba(255,255,255,0.2);border:none;border-radius:8px;color:#fff;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+    .ficha-dados{background:var(--branco);margin:16px 16px 0;border-radius:var(--radius);box-shadow:var(--sombra);}
+    .dado-row{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--fundo);}
+    .dado-row:last-child{border-bottom:none;}
+    .dado-lbl{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:0.4px;}
+    .dado-val{font-size:14px;font-weight:600;text-align:right;max-width:60%;}
+    .consultas-wrap{padding:0 16px 20px;}
+    .btn-nova-consulta{width:100%;padding:14px;margin-top:16px;margin-bottom:4px;background:var(--verde);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+    .btn-nova-consulta:active{background:var(--verde-esc);}
+    .consulta-card{background:var(--branco);border-radius:var(--radius);padding:14px 16px;margin-top:10px;box-shadow:var(--sombra);border-left:4px solid var(--verde);animation:slideIn 0.22s ease;}
+    .cons-data{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;}
+    .cons-bloco{margin-bottom:10px;}
+    .cons-bloco:last-child{margin-bottom:0;}
+    .cons-lbl{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px;}
+    .cons-txt{font-size:14px;font-weight:500;line-height:1.5;color:var(--texto);}
+    .sem-consultas{text-align:center;padding:28px 16px;color:var(--sub);font-size:13px;}
+    .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--texto);color:#fff;padding:11px 20px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;transition:all 0.28s;z-index:999;white-space:nowrap;pointer-events:none;}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+    .toast.ok{background:var(--verde-esc);}
+  </style>
+</head>
+<body>
+
+<!-- VISTA 1: LISTA -->
+<div class="vista activa" id="vistaLista">
+  <header class="header">
+    <div class="header-top">
+      <div style="flex:1">
+        <div class="header-titulo">SaudeTech</div>
+        <div class="header-sub">Recepcao</div>
+      </div>
+      <div class="status-pill" id="pill1">Online</div>
+    </div>
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+      <input type="search" id="campoBusca" placeholder="Buscar paciente por nome..." oninput="filtrar()" autocomplete="off" />
+    </div>
+  </header>
+  <main class="main">
+    <div class="stats">
+      <div class="stat-card"><div class="stat-num" id="totalPac">0</div><div class="stat-label">Pacientes registados</div></div>
+      <div class="stat-card"><div class="stat-num" id="totalHoje">0</div><div class="stat-label">Registados hoje</div></div>
+    </div>
+    <div class="sec">Pacientes</div>
+    <div id="listaPac"></div>
+  </main>
+  <button class="fab" onclick="abrirFormPac()" title="Novo Paciente">+</button>
+</div>
+
+<!-- VISTA 2: FICHA -->
+<div class="vista" id="vistaFicha">
+  <header class="header">
+    <div class="header-top">
+      <button class="btn-back" onclick="irLista()">&#8592;</button>
+      <div style="flex:1">
+        <div class="header-titulo" id="fichaHeaderNome">Ficha</div>
+        <div class="header-sub">Historico clinico</div>
+      </div>
+      <div class="status-pill" id="pill2">Online</div>
+    </div>
+  </header>
+  <div style="flex:1;overflow-y:auto;padding-bottom:30px;">
+    <div class="ficha-topo">
+      <div class="ficha-av" id="fichaAv"></div>
+      <div class="ficha-info">
+        <div class="ficha-nome" id="fichaNome"></div>
+        <div class="ficha-num" id="fichaNum"></div>
+      </div>
+      <button class="btn-edit-topo" onclick="editarPacAtual()">Editar</button>
+    </div>
+    <div class="ficha-dados"><div id="fichaDados"></div></div>
+    <div class="consultas-wrap">
+      <button class="btn-nova-consulta" onclick="abrirFormConsulta()">+ Nova Consulta</button>
+      <div class="sec" style="margin-top:16px;">Historico de Consultas</div>
+      <div id="listaConsultas"></div>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY: FORM PACIENTE -->
+<div class="overlay" id="ovPac" onclick="fecharSeFora(event,'ovPac')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-hdr">
+      <div class="sheet-titulo" id="pacFormTitulo">Novo Paciente</div>
+      <button class="btn-x" onclick="fechar('ovPac')">X</button>
+    </div>
+    <div class="form-body">
+      <input type="hidden" id="fEditId" />
+      <div class="field">
+        <label>Nome Completo *</label>
+        <input type="text" id="fNome" placeholder="Ex: Maria Jose Cumbe" autocomplete="off" />
+        <div class="msg-err" id="errNome"></div>
+      </div>
+      <div class="field">
+        <label>Idade *</label>
+        <input type="number" id="fIdade" placeholder="Ex: 34" min="0" max="120" />
+        <div class="msg-err" id="errIdade"></div>
+      </div>
+      <div class="field">
+        <label>Genero *</label>
+        <div class="gen-group">
+          <button class="gen-btn" id="gH" onclick="selGen('M')">Homem</button>
+          <button class="gen-btn" id="gF" onclick="selGen('F')">Mulher</button>
+          <button class="gen-btn" id="gO" onclick="selGen('O')">Outro</button>
+        </div>
+        <div class="msg-err" id="errGen"></div>
+      </div>
+      <div class="field">
+        <label>Contacto</label>
+        <input type="tel" id="fContacto" placeholder="Ex: 84 123 4567" />
+      </div>
+      <div class="field">
+        <label>Bairro / Localidade</label>
+        <input type="text" id="fBairro" placeholder="Ex: Sommerschield, Polana" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Cidade</label>
+        <input type="text" id="fCidade" placeholder="Ex: Maputo, Beira, Nampula" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Provincia</label>
+        <select id="fProv">
+          <option value="">Seleccionar</option>
+          <option>Maputo Cidade</option><option>Maputo Provincia</option>
+          <option>Gaza</option><option>Inhambane</option><option>Sofala</option>
+          <option>Manica</option><option>Tete</option><option>Zambezia</option>
+          <option>Nampula</option><option>Cabo Delgado</option><option>Niassa</option>
+          <option>Outra</option>
+        </select>
+      </div>
+      <button class="btn-prim" onclick="guardarPac()">Guardar Paciente</button>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY: FORM CONSULTA -->
+<div class="overlay" id="ovConsulta" onclick="fecharSeFora(event,'ovConsulta')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-hdr">
+      <div class="sheet-titulo">Nova Consulta</div>
+      <button class="btn-x" onclick="fechar('ovConsulta')">X</button>
+    </div>
+    <div class="form-body">
+      <div class="field">
+        <label>Data</label>
+        <input type="text" id="cData" readonly style="background:var(--fundo);color:var(--sub);" />
+      </div>
+      <div class="field">
+        <label>Diagnostico *</label>
+        <textarea id="cDiag" placeholder="Ex: Paludismo, gripe, hipertensao..."></textarea>
+        <div class="msg-err" id="errDiag"></div>
+      </div>
+      <div class="field">
+        <label>Medicamentos Prescritos</label>
+        <textarea id="cMeds" placeholder="Ex: Coartem 6 comprimidos, Paracetamol 500mg..."></textarea>
+      </div>
+      <div class="field">
+        <label>Notas Adicionais</label>
+        <textarea id="cNotas" placeholder="Observacoes, proxima consulta, recomendacoes..."></textarea>
+      </div>
+      <button class="btn-prim" onclick="guardarConsulta()">Guardar Consulta</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CHAVE='saudetech_v2';
+let pacientes=[];
+let genSel='';
+let pacAberto=null;
+
+function load(){try{pacientes=JSON.parse(localStorage.getItem(CHAVE))||[];}catch(e){pacientes=[];}}
+function save(){localStorage.setItem(CHAVE,JSON.stringify(pacientes));}
+function numProc(){const max=pacientes.reduce((m,p)=>Math.max(m,parseInt((p.num||'').replace('PT-','')||0)),0);return 'PT-'+String(max+1).padStart(4,'0');}
+function iniciais(n){const p=n.trim().split(' ');return p.length===1?p[0][0].toUpperCase():(p[0][0]+p[p.length-1][0]).toUpperCase();}
+function avClass(g){return g==='M'?'av-m':g==='F'?'av-f':'av-o';}
+function genTxt(g){return g==='M'?'Homem':g==='F'?'Mulher':'Outro';}
+function fmtData(iso){return new Date(iso).toLocaleDateString('pt-MZ',{day:'2-digit',month:'2-digit',year:'numeric'});}
+
+function irLista(){
+  document.getElementById('vistaFicha').classList.remove('activa');
+  document.getElementById('vistaLista').classList.add('activa');
+  pacAberto=null; filtrar(); stats();
+}
+
+function irFicha(id){
+  pacAberto=pacientes.find(p=>p.id===id);
+  if(!pacAberto)return;
+  document.getElementById('vistaLista').classList.remove('activa');
+  document.getElementById('vistaFicha').classList.add('activa');
+  renderFicha();
+}
+
+function renderLista(lista){
+  lista=lista||[...pacientes].reverse();
+  const el=document.getElementById('listaPac');
+  if(!lista.length){el.innerHTML='<div class="empty"><div class="icon">🏥</div>Nenhum paciente encontrado.<br>Prima + para registar o primeiro.</div>';return;}
+  el.innerHTML=lista.map(p=>{
+    const n=(p.consultas||[]).length;
+    const badge=n?n+' consulta'+(n>1?'s':''):p.num;
+    return `<div class="pac-card" onclick="irFicha('${p.id}')">
+      <div class="avatar ${avClass(p.genero)}">${iniciais(p.nome)}</div>
+      <div class="pac-info">
+        <div class="pac-nome">${p.nome}</div>
+        <div class="pac-meta">${p.idade} anos - ${genTxt(p.genero)}${p.contacto?' - '+p.contacto:''}</div>
+      </div>
+      <div class="pac-badge">${badge}</div>
+    </div>`;
+  }).join('');
+}
+
+function filtrar(){
+  const q=document.getElementById('campoBusca').value.toLowerCase().trim();
+  if(!q){renderLista();return;}
+  renderLista(pacientes.filter(p=>p.nome.toLowerCase().includes(q)||(p.num||'').toLowerCase().includes(q)||(p.contacto||'').includes(q)));
+}
+
+function stats(){
+  const hoje=new Date().toDateString();
+  document.getElementById('totalPac').textContent=pacientes.length;
+  document.getElementById('totalHoje').textContent=pacientes.filter(p=>new Date(p.criado).toDateString()===hoje).length;
+}
+
+function renderFicha(){
+  const p=pacAberto;
+  document.getElementById('fichaHeaderNome').textContent=p.nome.split(' ')[0];
+  document.getElementById('fichaNome').textContent=p.nome;
+  document.getElementById('fichaNum').textContent=p.num+' - Registado em '+fmtData(p.criado);
+  const av=document.getElementById('fichaAv');
+  av.textContent=iniciais(p.nome);
+  av.className='ficha-av '+avClass(p.genero);
+  const morada=[p.bairro,p.cidade,p.provincia].filter(Boolean).join(', ')||'--';
+  document.getElementById('fichaDados').innerHTML=`
+    <div class="dado-row"><span class="dado-lbl">Idade</span><span class="dado-val">${p.idade} anos</span></div>
+    <div class="dado-row"><span class="dado-lbl">Genero</span><span class="dado-val">${genTxt(p.genero)}</span></div>
+    <div class="dado-row"><span class="dado-lbl">Contacto</span><span class="dado-val">${p.contacto||'--'}</span></div>
+    <div class="dado-row"><span class="dado-lbl">Morada</span><span class="dado-val">${morada}</span></div>`;
+  renderConsultas();
+  syncPills();
+}
+
+function renderConsultas(){
+  const cons=(pacAberto.consultas||[]).slice().reverse();
+  const el=document.getElementById('listaConsultas');
+  if(!cons.length){el.innerHTML='<div class="sem-consultas">Sem consultas registadas ainda.<br>Prima "+ Nova Consulta" para adicionar.</div>';return;}
+  el.innerHTML=cons.map(c=>`
+    <div class="consulta-card">
+      <div class="cons-data">${c.data}</div>
+      <div class="cons-bloco"><div class="cons-lbl">Diagnostico</div><div class="cons-txt">${c.diagnostico}</div></div>
+      ${c.medicamentos?`<div class="cons-bloco"><div class="cons-lbl">Medicamentos</div><div class="cons-txt">${c.medicamentos}</div></div>`:''}
+      ${c.notas?`<div class="cons-bloco"><div class="cons-lbl">Notas</div><div class="cons-txt">${c.notas}</div></div>`:''}
+    </div>`).join('');
+}
+
+function abrirFormPac(p){
+  genSel=p?p.genero:'';
+  document.getElementById('fEditId').value=p?p.id:'';
+  document.getElementById('pacFormTitulo').textContent=p?'Editar Paciente':'Novo Paciente';
+  document.getElementById('fNome').value=p?p.nome:'';
+  document.getElementById('fIdade').value=p?p.idade:'';
+  document.getElementById('fContacto').value=p?(p.contacto||''):'';
+  document.getElementById('fBairro').value=p?(p.bairro||''):'';
+  document.getElementById('fCidade').value=p?(p.cidade||''):'';
+  document.getElementById('fProv').value=p?(p.provincia||''):'';
+  ['gH','gF','gO'].forEach(b=>document.getElementById(b).classList.remove('on'));
+  if(genSel==='M')document.getElementById('gH').classList.add('on');
+  if(genSel==='F')document.getElementById('gF').classList.add('on');
+  if(genSel==='O')document.getElementById('gO').classList.add('on');
+  ['errNome','errIdade','errGen'].forEach(e=>document.getElementById(e).textContent='');
+  ['fNome','fIdade'].forEach(f=>document.getElementById(f).classList.remove('err'));
+  document.getElementById('ovPac').classList.add('open');
+  setTimeout(()=>document.getElementById('fNome').focus(),320);
+}
+
+function editarPacAtual(){abrirFormPac(pacAberto);}
+
+function selGen(g){
+  genSel=g;
+  document.getElementById('gH').classList.toggle('on',g==='M');
+  document.getElementById('gF').classList.toggle('on',g==='F');
+  document.getElementById('gO').classList.toggle('on',g==='O');
+  document.getElementById('errGen').textContent='';
+}
+
+function guardarPac(){
+  const nome=document.getElementById('fNome').value.trim();
+  const idade=document.getElementById('fIdade').value;
+  let ok=true;
+  if(!nome||nome.length<2){document.getElementById('errNome').textContent='Insere o nome completo';document.getElementById('fNome').classList.add('err');ok=false;}
+  else{document.getElementById('errNome').textContent='';document.getElementById('fNome').classList.remove('err');}
+  if(!idade||isNaN(idade)||idade<0||idade>120){document.getElementById('errIdade').textContent='Insere uma idade valida';document.getElementById('fIdade').classList.add('err');ok=false;}
+  else{document.getElementById('errIdade').textContent='';document.getElementById('fIdade').classList.remove('err');}
+  if(!genSel){document.getElementById('errGen').textContent='Selecciona o genero';ok=false;}
+  if(!ok)return;
+  const dados={nome,idade:parseInt(idade),genero:genSel,contacto:document.getElementById('fContacto').value.trim(),bairro:document.getElementById('fBairro').value.trim(),cidade:document.getElementById('fCidade').value.trim(),provincia:document.getElementById('fProv').value};
+  const editId=document.getElementById('fEditId').value;
+  if(editId){
+    const idx=pacientes.findIndex(p=>p.id===editId);
+    if(idx>-1){pacientes[idx]={...pacientes[idx],...dados};if(pacAberto&&pacAberto.id===editId){pacAberto=pacientes[idx];renderFicha();}}
+    toast('Dados actualizados','ok');
+  }else{
+    const novo={id:Date.now().toString(),num:numProc(),criado:new Date().toISOString(),consultas:[],...dados};
+    pacientes.push(novo);
+    toast('Paciente registado: '+novo.num,'ok');
+  }
+  save();fechar('ovPac');filtrar();stats();
+}
+
+function abrirFormConsulta(){
+  const agora=new Date();
+  document.getElementById('cData').value=agora.toLocaleDateString('pt-MZ',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  document.getElementById('cDiag').value='';
+  document.getElementById('cMeds').value='';
+  document.getElementById('cNotas').value='';
+  document.getElementById('errDiag').textContent='';
+  document.getElementById('ovConsulta').classList.add('open');
+  setTimeout(()=>document.getElementById('cDiag').focus(),320);
+}
+
+function guardarConsulta(){
+  const diag=document.getElementById('cDiag').value.trim();
+  if(!diag){document.getElementById('errDiag').textContent='O diagnostico e obrigatorio';return;}
+  const consulta={id:Date.now().toString(),data:document.getElementById('cData').value,dataISO:new Date().toISOString(),diagnostico:diag,medicamentos:document.getElementById('cMeds').value.trim(),notas:document.getElementById('cNotas').value.trim()};
+  if(!pacAberto.consultas)pacAberto.consultas=[];
+  pacAberto.consultas.push(consulta);
+  const idx=pacientes.findIndex(p=>p.id===pacAberto.id);
+  if(idx>-1)pacientes[idx]=pacAberto;
+  save();fechar('ovConsulta');renderConsultas();
+  toast('Consulta guardada','ok');
+}
+
+function fechar(id){document.getElementById(id).classList.remove('open');}
+function fecharSeFora(e,id){if(e.target===document.getElementById(id))fechar(id);}
+
+function toast(msg,tipo){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast '+(tipo||'');t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+function syncPills(){
+  const txt=navigator.onLine?'Online':'Offline';
+  const cls=navigator.onLine?'':'offline';
+  ['pill1','pill2'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent=txt;el.className='status-pill '+cls;}});
+}
+window.addEventListener('online',syncPills);
+window.addEventListener('offline',syncPills);
+
+load();syncPills();renderLista();stats();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}</script>
+</body>
+</html>
